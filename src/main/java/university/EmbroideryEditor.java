@@ -29,7 +29,9 @@ public class EmbroideryEditor extends JFrame {
         rows = r;
         cols = c;
         grid = new Color[r][c];
-        for (int i = 0; i < r; i++) for (int j = 0; j < c; j++) grid[i][j] = new Color(245, 245, 220);
+        for (int i = 0; i < r; i++)
+            for (int j = 0; j < c; j++)
+                grid[i][j] = new Color(245, 245, 220);
     }
 
     private void setupUI() {
@@ -43,6 +45,18 @@ public class EmbroideryEditor extends JFrame {
             Color c = JColorChooser.showDialog(null, "Колір", curCol);
             if (c != null) curCol = c;
         });
+        JButton bPlus = new JButton("+");
+        bPlus.addActionListener(e -> {
+            cellSize += 2;
+            updateCanvas();
+        });
+        JButton bMinus = new JButton("-");
+        bMinus.addActionListener(e -> {
+            cellSize = Math.max(2, cellSize - 2);
+            updateCanvas();
+        });
+        top.add(bPlus);
+        top.add(bMinus);
 
         top.add(bOpen);
         top.add(bCol);
@@ -86,7 +100,14 @@ public class EmbroideryEditor extends JFrame {
 
         canvas.addMouseListener(ma);
         canvas.addMouseMotionListener(ma);
-        add(canvas, BorderLayout.CENTER);
+        JScrollPane sp = new JScrollPane(canvas);
+        add(sp, BorderLayout.CENTER);
+    }
+
+    private void updateCanvas() {
+        canvas.setPreferredSize(new Dimension(cols * cellSize, rows * cellSize));
+        canvas.revalidate();
+        canvas.repaint();
     }
 
     private void mapImg(BufferedImage img) {
