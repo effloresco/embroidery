@@ -3,19 +3,20 @@ package university;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
+import java.awt.image.BufferedImage;
+import javax.imageio.ImageIO;
+import java.io.File;
 
 public class EmbroideryEditor extends JFrame {
     private int rows = 29, cols = 29, cellSize = 20;
-    private Color[][] grid = new Color[rows][cols];
+    private Color[][] grid;
     private Color curCol = Color.BLACK;
     private JCheckBox cbH = new JCheckBox("Гор. сим."), cbV = new JCheckBox("Вер. сим.");
 
     public EmbroideryEditor() {
         setTitle("Редактор вишивки — Олександр");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        for (int i = 0; i < rows; i++)
-            for (int j = 0; j < cols; j++)
-                grid[i][j] = new Color(245, 245, 220);
+        loadStart();
 
         JPanel top = new JPanel();
         JButton bCol = new JButton("Колір");
@@ -66,6 +67,25 @@ public class EmbroideryEditor extends JFrame {
         add(canvas, BorderLayout.CENTER);
         setSize(700, 750);
         setVisible(true);
+    }
+
+    private void loadStart() {
+        try {
+            File f = new File("starting.png");
+            if (!f.exists()) {
+                grid = new Color[rows][cols];
+                return;
+            }
+            BufferedImage img = ImageIO.read(f);
+            cols = img.getWidth() / 20;
+            rows = img.getHeight() / 20;
+            grid = new Color[rows][cols];
+            for (int r = 0; r < rows; r++)
+                for (int c = 0; c < cols; c++)
+                    grid[r][c] = new Color(img.getRGB(c * 20 + 10, r * 20 + 10));
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     public static void main(String[] args) {
