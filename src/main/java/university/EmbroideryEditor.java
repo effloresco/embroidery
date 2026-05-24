@@ -20,7 +20,7 @@ public class EmbroideryEditor extends JFrame {
         initGrid(rows, cols);
         setupUI();
         loadStart();
-        setSize(800, 750);
+        setSize(950, 800);
         setLocationRelativeTo(null);
         setVisible(true);
         setupBottomPanel();
@@ -37,15 +37,23 @@ public class EmbroideryEditor extends JFrame {
 
     private void setupUI() {
         JPanel top = new JPanel();
+
+        JButton bNew = new JButton("Нове полотно");
+        bNew.addActionListener(e -> createNewCanvasDialog());
+        top.add(bNew);
+
         JButton bOpen = new JButton("Відкрити PNG");
         bOpen.addActionListener(e -> openFile());
-        JButton bSave = new JButton("Зберегти як...");
+
+        JButton bSave = new JButton("Зберегти");
         bSave.addActionListener(e -> saveFile());
+
         JButton bCol = new JButton("Колір");
         bCol.addActionListener(e -> {
-            Color c = JColorChooser.showDialog(null, "Колір", curCol);
+            Color c = JColorChooser.showDialog(null, "Оберіть колір", curCol);
             if (c != null) curCol = c;
         });
+
         JButton bPlus = new JButton("+");
         bPlus.addActionListener(e -> {
             cellSize += 2;
@@ -56,12 +64,12 @@ public class EmbroideryEditor extends JFrame {
             cellSize = Math.max(2, cellSize - 2);
             updateCanvas();
         });
-        top.add(bPlus);
-        top.add(bMinus);
 
         top.add(bOpen);
         top.add(bCol);
         top.add(bSave);
+        top.add(bPlus);
+        top.add(bMinus);
         top.add(cbH);
         top.add(cbV);
         add(top, BorderLayout.NORTH);
@@ -73,17 +81,21 @@ public class EmbroideryEditor extends JFrame {
                     for (int c = 0; c < cols; c++) {
                         g.setColor(grid[r][c]);
                         g.fillRect(c * cellSize, r * cellSize, cellSize, cellSize);
-                        g.setColor(Color.LIGHT_GRAY);
-                        g.drawRect(c * cellSize, r * cellSize, cellSize, cellSize);
+                        if (cellSize > 4) {
+                            g.setColor(Color.LIGHT_GRAY);
+                            g.drawRect(c * cellSize, r * cellSize, cellSize, cellSize);
+                        }
                     }
             }
         };
 
         MouseAdapter ma = new MouseAdapter() {
+            @Override
             public void mousePressed(MouseEvent e) {
                 paint(e);
             }
 
+            @Override
             public void mouseDragged(MouseEvent e) {
                 paint(e);
             }
@@ -105,6 +117,33 @@ public class EmbroideryEditor extends JFrame {
         add(sp, BorderLayout.CENTER);
     }
 
+    private void createNewCanvasDialog() {
+        JTextField rowsField = new JTextField("29", 5);
+        JTextField colsField = new JTextField("29", 5);
+        JPanel myPanel = new JPanel();
+        myPanel.add(new JLabel("Рядки:"));
+        myPanel.add(rowsField);
+        myPanel.add(Box.createHorizontalStrut(15));
+        myPanel.add(new JLabel("Стовпці:"));
+        myPanel.add(colsField);
+
+        int result = JOptionPane.showConfirmDialog(this, myPanel,
+                "Розмір нового полотна", JOptionPane.OK_CANCEL_OPTION);
+
+        if (result == JOptionPane.OK_OPTION) {
+            try {
+                int r = Integer.parseInt(rowsField.getText());
+                int c = Integer.parseInt(colsField.getText());
+                if (r > 0 && c > 0) {
+                    initGrid(r, c);
+                    updateCanvas();
+                }
+            } catch (NumberFormatException e) {
+                JOptionPane.showMessageDialog(this, "Введіть цілі числа!");
+            }
+        }
+    }
+
     private void updateCanvas() {
         canvas.setPreferredSize(new Dimension(cols * cellSize, rows * cellSize));
         canvas.revalidate();
@@ -124,8 +163,9 @@ public class EmbroideryEditor extends JFrame {
         if (fc.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
             try {
                 mapImg(ImageIO.read(fc.getSelectedFile()));
-                canvas.repaint();
+                updateCanvas();
             } catch (Exception e) {
+                e.printStackTrace();
             }
         }
     }
@@ -141,8 +181,12 @@ public class EmbroideryEditor extends JFrame {
                         g.setColor(grid[r][c]);
                         g.fillRect(c * 20, r * 20, 20, 20);
                     }
-                ImageIO.write(img, "png", fc.getSelectedFile());
+                File f = fc.getSelectedFile();
+                if (!f.getName().endsWith(".png"))
+                    f = new File(f.getPath() + ".png");
+                ImageIO.write(img, "png", f);
             } catch (Exception e) {
+                e.printStackTrace();
             }
         }
     }
@@ -150,9 +194,11 @@ public class EmbroideryEditor extends JFrame {
     private void loadStart() {
         try {
             File f = new File("starting.png");
-            if (f.exists()) mapImg(ImageIO.read(f));
-        } catch (Exception e) {
-        }
+            if (f.exists()) {
+                mapImg(ImageIO.read(f));
+                updateCanvas();
+            }
+        } catch (Exception e) {}
     }
 
     private void setupBottomPanel() {
@@ -183,6 +229,6 @@ public class EmbroideryEditor extends JFrame {
     }
 
     public static void main(String[] args) {
-        new EmbroideryEditor();
+        SwingUtilities.invokeLater(EmbroideryEditor::new);
     }
 }
