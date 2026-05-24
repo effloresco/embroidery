@@ -12,24 +12,46 @@ public class EmbroideryEditor extends JFrame {
     private Color[][] grid;
     private Color curCol = Color.BLACK;
     private JCheckBox cbH = new JCheckBox("Гор. сим."), cbV = new JCheckBox("Вер. сим.");
+    private JPanel canvas;
 
     public EmbroideryEditor() {
-        setTitle("Редактор вишивки — Олександр");
+        setTitle("Редактор вишивки — Автор: Олександр");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
+        initGrid(rows, cols);
+        setupUI();
         loadStart();
+        setSize(800, 750);
+        setLocationRelativeTo(null);
+        setVisible(true);
+    }
 
+    private void initGrid(int r, int c) {
+        rows = r;
+        cols = c;
+        grid = new Color[r][c];
+        for (int i = 0; i < r; i++) for (int j = 0; j < c; j++) grid[i][j] = new Color(245, 245, 220);
+    }
+
+    private void setupUI() {
         JPanel top = new JPanel();
+        JButton bOpen = new JButton("Відкрити PNG");
+        bOpen.addActionListener(e -> openFile());
+        JButton bSave = new JButton("Зберегти як...");
+        bSave.addActionListener(e -> saveFile());
         JButton bCol = new JButton("Колір");
         bCol.addActionListener(e -> {
             Color c = JColorChooser.showDialog(null, "Колір", curCol);
             if (c != null) curCol = c;
         });
+
+        top.add(bOpen);
         top.add(bCol);
+        top.add(bSave);
         top.add(cbH);
         top.add(cbV);
         add(top, BorderLayout.NORTH);
 
-        JPanel canvas = new JPanel() {
+        canvas = new JPanel() {
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
                 for (int r = 0; r < rows; r++)
@@ -57,7 +79,7 @@ public class EmbroideryEditor extends JFrame {
                     grid[r][c] = curCol;
                     if (cbH.isSelected()) grid[rows - 1 - r][c] = curCol;
                     if (cbV.isSelected()) grid[r][cols - 1 - c] = curCol;
-                    repaint();
+                    canvas.repaint();
                 }
             }
         };
@@ -65,26 +87,49 @@ public class EmbroideryEditor extends JFrame {
         canvas.addMouseListener(ma);
         canvas.addMouseMotionListener(ma);
         add(canvas, BorderLayout.CENTER);
-        setSize(700, 750);
-        setVisible(true);
+    }
+
+    private void mapImg(BufferedImage img) {
+        int s = 20;
+        initGrid(img.getHeight() / s, img.getWidth() / s);
+        for (int r = 0; r < rows; r++)
+            for (int c = 0; c < cols; c++)
+                grid[r][c] = new Color(img.getRGB(c * s + s / 2, r * s + s / 2));
+    }
+
+    private void openFile() {
+        JFileChooser fc = new JFileChooser();
+        if (fc.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            try {
+                mapImg(ImageIO.read(fc.getSelectedFile()));
+                canvas.repaint();
+            } catch (Exception e) {
+            }
+        }
+    }
+
+    private void saveFile() {
+        JFileChooser fc = new JFileChooser();
+        if (fc.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+            try {
+                BufferedImage img = new BufferedImage(cols * 20, rows * 20, BufferedImage.TYPE_INT_RGB);
+                Graphics2D g = img.createGraphics();
+                for (int r = 0; r < rows; r++)
+                    for (int c = 0; c < cols; c++) {
+                        g.setColor(grid[r][c]);
+                        g.fillRect(c * 20, r * 20, 20, 20);
+                    }
+                ImageIO.write(img, "png", fc.getSelectedFile());
+            } catch (Exception e) {
+            }
+        }
     }
 
     private void loadStart() {
         try {
             File f = new File("starting.png");
-            if (!f.exists()) {
-                grid = new Color[rows][cols];
-                return;
-            }
-            BufferedImage img = ImageIO.read(f);
-            cols = img.getWidth() / 20;
-            rows = img.getHeight() / 20;
-            grid = new Color[rows][cols];
-            for (int r = 0; r < rows; r++)
-                for (int c = 0; c < cols; c++)
-                    grid[r][c] = new Color(img.getRGB(c * 20 + 10, r * 20 + 10));
+            if (f.exists()) mapImg(ImageIO.read(f));
         } catch (Exception e) {
-            e.printStackTrace();
         }
     }
 
