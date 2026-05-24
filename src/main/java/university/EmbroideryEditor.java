@@ -23,6 +23,7 @@ public class EmbroideryEditor extends JFrame {
         setSize(800, 750);
         setLocationRelativeTo(null);
         setVisible(true);
+        setupBottomPanel();
     }
 
     private void initGrid(int r, int c) {
@@ -152,6 +153,33 @@ public class EmbroideryEditor extends JFrame {
             if (f.exists()) mapImg(ImageIO.read(f));
         } catch (Exception e) {
         }
+    }
+
+    private void setupBottomPanel() {
+        JPanel bot = new JPanel();
+        JButton bDupH = new JButton("Гор. x2");
+        bDupH.addActionListener(e -> {
+            Color[][] n = new Color[rows][cols * 2];
+            for (int r = 0; r < rows; r++) {
+                System.arraycopy(grid[r], 0, n[r], 0, cols);
+                System.arraycopy(grid[r], 0, n[r], cols, cols);
+            }
+            grid = n; cols *= 2; updateCanvas();
+        });
+
+        JButton bDupV = new JButton("Вер. x2");
+        bDupV.addActionListener(e -> {
+            Color[][] n = new Color[rows * 2][cols];
+            for (int r = 0; r < rows; r++) {
+                n[r] = grid[r].clone();
+                n[r + rows] = grid[r].clone();
+            }
+            grid = n; rows *= 2; updateCanvas();
+        });
+
+        bot.add(new JLabel("Дублювання:"));
+        bot.add(bDupH); bot.add(bDupV);
+        add(bot, BorderLayout.SOUTH);
     }
 
     public static void main(String[] args) {
